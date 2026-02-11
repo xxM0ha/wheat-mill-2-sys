@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="wheatGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#e8bc5f"/>
+      <stop offset="100%" style="stop-color:#c48a2f"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="50" cy="20" rx="8" ry="15" fill="url(#wheatGrad)"/>
+  <ellipse cx="35" cy="30" rx="7" ry="12" fill="url(#wheatGrad)" transform="rotate(-30 35 30)"/>
+  <ellipse cx="65" cy="30" rx="7" ry="12" fill="url(#wheatGrad)" transform="rotate(30 65 30)"/>
+  <ellipse cx="30" cy="45" rx="6" ry="10" fill="url(#wheatGrad)" transform="rotate(-45 30 45)"/>
+  <ellipse cx="70" cy="45" rx="6" ry="10" fill="url(#wheatGrad)" transform="rotate(45 70 45)"/>
+  <rect x="48" y="35" width="4" height="60" fill="#805926" rx="2"/>
+</svg>
