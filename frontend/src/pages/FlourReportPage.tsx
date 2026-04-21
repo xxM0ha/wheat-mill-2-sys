@@ -4,9 +4,10 @@ import { useNavigate } from 'react-router-dom';
 import {
     ArrowRight, FileBarChart, TrendingUp, TrendingDown,
     DollarSign, Users, Receipt, Package, Wheat, BarChart3,
-    CheckCircle2, XCircle, MinusCircle,
+    CheckCircle2, XCircle, MinusCircle, Printer,
 } from 'lucide-react';
 import { useFeasibility } from '../context/FeasibilityContext';
+import { openPrintWindow } from '../utils/printUtils';
 
 export default function FlourReportPage() {
     const navigate = useNavigate();
@@ -72,7 +73,56 @@ export default function FlourReportPage() {
                         <h1 className="text-xl sm:text-2xl font-bold text-wheat-900">
                             التقرير المالي - طحين الصفر
                         </h1>
-                        <div className="w-16" />
+                        <button
+                            onClick={() => {
+                                if (!hydroponicResults) return;
+                                openPrintWindow({
+                                    title: 'التقرير المالي - طحين الصفر',
+                                    subtitle: `صافي ${isProfit ? 'الربح' : isLoss ? 'الخسارة' : 'الحساب'}: ${Math.abs(profit).toLocaleString('en-US')} IQD (${Math.abs(profitPercentage).toFixed(1)}%)`,
+                                    accentColor: isProfit ? 'green' : isLoss ? 'red' : 'wheat',
+                                    columns: [
+                                        { header: 'المكون', key: 'component' },
+                                        { header: 'عدد الأكياس', key: 'bags', align: 'center' },
+                                        { header: 'سعر الكيس (IQD)', key: 'price', align: 'center' },
+                                        { header: 'الإجمالي (IQD)', key: 'total', align: 'center' },
+                                    ],
+                                    data: [
+                                        { component: 'الطحين', bags: Math.round(flourBags).toLocaleString('en-US'), price: priceData.flourPrice.toLocaleString('en-US'), total: flourRevenue.toLocaleString('en-US') },
+                                        { component: 'النخالة', bags: Math.round(branBags).toLocaleString('en-US'), price: priceData.branPrice.toLocaleString('en-US'), total: branRevenue.toLocaleString('en-US') },
+                                        { component: 'الشوائب', bags: Math.round(impuritiesBags).toLocaleString('en-US'), price: priceData.impuritiesPrice.toLocaleString('en-US'), total: impuritiesRevenue.toLocaleString('en-US') },
+                                    ],
+                                    summaryCards: [
+                                        { label: 'إجمالي الإيرادات', value: totalRevenue.toLocaleString('en-US') + ' IQD' },
+                                        { label: 'إجمالي المصاريف', value: totalExpenses.toLocaleString('en-US') + ' IQD' },
+                                        { label: 'إجمالي الرواتب', value: totalWages.toLocaleString('en-US') + ' IQD' },
+                                        { label: isProfit ? 'صافي الربح' : isLoss ? 'صافي الخسارة' : 'تعادل', value: Math.abs(profit).toLocaleString('en-US') + ' IQD', color: 'highlight' },
+                                    ],
+                                    footerTotals: [
+                                        { label: 'إجمالي الإيرادات', value: '' },
+                                        { label: '', value: '' },
+                                        { label: '', value: '' },
+                                        { label: '', value: totalRevenue.toLocaleString('en-US') + ' IQD' },
+                                    ],
+                                    extraSections: [
+                                        {
+                                            title: 'ملخص الحساب النهائي',
+                                            html: `<table style="width:100%;border-collapse:collapse;font-size:10pt;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;">
+                                                <tbody>
+                                                    <tr style="background:#eff6ff;border-bottom:1px solid #e5e7eb;"><td style="padding:10px 16px;font-weight:600;">إجمالي الإيرادات</td><td style="padding:10px 16px;text-align:left;font-weight:700;color:#2563eb;">${totalRevenue.toLocaleString('en-US')} IQD</td></tr>
+                                                    <tr style="background:#fff7ed;border-bottom:1px solid #e5e7eb;"><td style="padding:10px 16px;font-weight:600;">(-) إجمالي المصاريف</td><td style="padding:10px 16px;text-align:left;font-weight:700;color:#ea580c;">${totalExpenses.toLocaleString('en-US')} IQD</td></tr>
+                                                    <tr style="background:#f0fdf4;border-bottom:1px solid #e5e7eb;"><td style="padding:10px 16px;font-weight:600;">(-) إجمالي الرواتب</td><td style="padding:10px 16px;text-align:left;font-weight:700;color:#16a34a;">${totalWages.toLocaleString('en-US')} IQD</td></tr>
+                                                    <tr style="background:${isProfit ? '#dcfce7' : isLoss ? '#fef2f2' : '#f3f4f6'};border-top:3px solid ${isProfit ? '#16a34a' : isLoss ? '#dc2626' : '#6b7280'};"><td style="padding:12px 16px;font-weight:800;font-size:11pt;">${isProfit ? 'صافي الربح' : isLoss ? 'صافي الخسارة' : 'تعادل'}</td><td style="padding:12px 16px;text-align:left;font-weight:900;font-size:14pt;color:${isProfit ? '#166534' : isLoss ? '#991b1b' : '#374151'};">${Math.abs(profit).toLocaleString('en-US')} IQD</td></tr>
+                                                </tbody>
+                                            </table>`,
+                                        },
+                                    ],
+                                });
+                            }}
+                            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-wheat-600 to-gold-600 text-white rounded-xl hover:from-wheat-700 hover:to-gold-700 transition-all shadow-md text-sm"
+                        >
+                            <Printer className="w-4 h-4" />
+                            <span>طباعة</span>
+                        </button>
                     </div>
                 </div>
             </header>
@@ -99,10 +149,10 @@ export default function FlourReportPage() {
                             animate={{ opacity: 1, scale: 1 }}
                             transition={{ duration: 0.5 }}
                             className={`relative overflow-hidden rounded-2xl p-6 sm:p-8 shadow-xl ${isProfit
-                                    ? 'bg-gradient-to-br from-green-500 to-emerald-700'
-                                    : isLoss
-                                        ? 'bg-gradient-to-br from-red-500 to-red-700'
-                                        : 'bg-gradient-to-br from-gray-500 to-gray-700'
+                                ? 'bg-gradient-to-br from-green-500 to-emerald-700'
+                                : isLoss
+                                    ? 'bg-gradient-to-br from-red-500 to-red-700'
+                                    : 'bg-gradient-to-br from-gray-500 to-gray-700'
                                 }`}
                         >
                             <div className="absolute top-0 left-0 w-full h-full opacity-10">

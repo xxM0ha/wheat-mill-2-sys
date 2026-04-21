@@ -1,0 +1,3 @@
+@echo off
+echo Starting Wheat-Mill Development Servers...
+powershell -ExecutionPolicy Bypass -File "%~dp0start_dev.ps1"

@@ -1,8 +1,9 @@
 import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, FlaskConical, Save, Package } from 'lucide-react';
+import { ArrowRight, FlaskConical, Save, Package, Printer } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useWheatBreak } from '../context/WheatBreakContext';
+import { openPrintWindow } from '../utils/printUtils';
 
 export default function WBResultsData() {
     const navigate = useNavigate();
@@ -55,7 +56,38 @@ export default function WBResultsData() {
                         <h1 className="text-xl sm:text-2xl font-bold text-wheat-900">
                             بيانات نتائج كسر الحنطة
                         </h1>
-                        <div className="w-16" />
+                        <button
+                            onClick={() => {
+                                const printData = wbResults ? [
+                                    { component: 'كسر الحنطة', quantity: wbResults.wheatBreakQuantity.toFixed(2), percentage: wbResults.wheatBreakPercentage.toFixed(2) + '%' },
+                                    { component: 'الشوائب', quantity: wbResults.impuritiesQuantity.toFixed(2), percentage: wbResults.impuritiesPercentage.toFixed(2) + '%' },
+                                ] : [];
+                                openPrintWindow({
+                                    title: 'بيانات نتائج كسر الحنطة',
+                                    subtitle: 'نتائج كسر الحنطة والنسب',
+                                    accentColor: 'gold',
+                                    columns: [
+                                        { header: 'المكون', key: 'component' },
+                                        { header: 'الكمية (طن)', key: 'quantity', align: 'center' },
+                                        { header: 'النسبة (%)', key: 'percentage', align: 'center' },
+                                    ],
+                                    data: printData,
+                                    summaryCards: [
+                                        { label: 'نسبة كسر الحنطة', value: resultData.wheatBreakPercentage.toFixed(2) + '%' },
+                                        { label: 'نسبة الشوائب', value: impuritiesPercentage.toFixed(2) + '%' },
+                                    ],
+                                    footerTotals: wbResults ? [
+                                        { label: 'المجموع', value: '' },
+                                        { label: '', value: wbResults.totalQuantity.toFixed(2) + ' طن' },
+                                        { label: '', value: '100%' },
+                                    ] : undefined,
+                                });
+                            }}
+                            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-gold-600 to-gold-700 text-white rounded-xl hover:from-gold-700 hover:to-gold-800 transition-all shadow-md text-sm"
+                        >
+                            <Printer className="w-4 h-4" />
+                            <span>طباعة</span>
+                        </button>
                     </div>
                 </div>
             </header>

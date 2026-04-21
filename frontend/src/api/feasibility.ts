@@ -1,4 +1,4 @@
-const API_BASE = 'http://localhost:8000/api';
+const API_BASE = 'http://localhost:8888/api';
 
 // ==================== Shipments ====================
 
@@ -30,6 +30,16 @@ export async function deleteShipment(id: number): Promise<void> {
         method: 'DELETE',
     });
     if (!res.ok) throw new Error('Failed to delete shipment');
+}
+
+export async function updateShipment(id: number, data: Partial<{ quantity: number; moisture: number }>): Promise<ShipmentAPI> {
+    const res = await fetch(`${API_BASE}/shipments/${id}/`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+    });
+    if (!res.ok) throw new Error('Failed to update shipment');
+    return res.json();
 }
 
 // ==================== Result Data ====================
@@ -130,7 +140,7 @@ export async function deleteFlourWage(id: number): Promise<void> {
     if (!res.ok) throw new Error('Failed to delete wage');
 }
 
-export async function updateFlourWage(id: number, data: Partial<{ advance: number }>): Promise<WageAPI> {
+export async function updateFlourWage(id: number, data: Partial<{ employee_name: string; position: string; amount: number; advance: number; date: string }>): Promise<WageAPI> {
     const res = await fetch(`${API_BASE}/wages/${id}/update/`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -170,4 +180,14 @@ export async function deleteFlourExpense(id: number): Promise<void> {
         method: 'DELETE',
     });
     if (!res.ok) throw new Error('Failed to delete expense');
+}
+
+export async function updateFlourExpense(id: number, data: Partial<{ description: string; amount: number }>): Promise<ExpenseAPI> {
+    const res = await fetch(`${API_BASE}/expenses/${id}/`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+    });
+    if (!res.ok) throw new Error('Failed to update expense');
+    return res.json();
 }

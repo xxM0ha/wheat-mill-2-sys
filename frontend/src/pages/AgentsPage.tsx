@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Users, RefreshCw, Search, Package, MapPin, AlertCircle, Loader2, Settings, Save, ChevronDown, ChevronUp } from 'lucide-react';
+import { ArrowRight, Users, RefreshCw, Search, Package, MapPin, AlertCircle, Loader2, Settings, Save, ChevronDown, ChevronUp, Printer } from 'lucide-react';
 import WheatBackground from '../components/WheatBackground';
 import { fetchAgents, Agent } from '../api/agents';
+import { openPrintWindow } from '../utils/printUtils';
 
 // Default credentials - stored in localStorage
 const DEFAULT_COOKIES = 'cookiesession1=678B28C328F69C668E458A03BB36B065; ASP.NET_SessionId=aegxlx54u4qh3tnbbazfarnk';
@@ -134,6 +135,55 @@ const AgentsPage = () => {
                             </motion.div>
 
                             <div className="flex items-center gap-2">
+                                <motion.button
+                                    onClick={() => openPrintWindow({
+                                        title: 'كشف الوكلاء',
+                                        subtitle: 'شبكة الوكلاء والموزعين',
+                                        accentColor: 'wheat',
+                                        filters: [
+                                            ...(searchTerm ? [{ label: 'بحث', value: searchTerm }] : []),
+                                            ...(centerFilter !== 'all' ? [{ label: 'المركز', value: centerFilter }] : []),
+                                        ],
+                                        columns: [
+                                            { header: '#', key: 'index', align: 'center' },
+                                            { header: 'اسم الوكيل', key: 'agent_name' },
+                                            { header: 'الكمية (كيس)', key: 'quantity', align: 'center' },
+                                            { header: 'اسم المركز', key: 'center_name' },
+                                            { header: 'التاريخ', key: 'date', align: 'center' },
+                                            { header: 'العنوان', key: 'address' },
+                                            { header: 'الناقل', key: 'carrier_name' },
+                                        ],
+                                        data: sortedAgents.map((a, i) => ({
+                                            index: i + 1,
+                                            agent_name: a.agent_name,
+                                            quantity: parseInt(a.quantity).toLocaleString('en-US'),
+                                            center_name: a.center_name,
+                                            date: a.date,
+                                            address: a.address,
+                                            carrier_name: a.carrier_name,
+                                        })),
+                                        summaryCards: [
+                                            { label: 'عدد الوكلاء', value: filteredAgents.length.toString() },
+                                            { label: 'إجمالي الكمية', value: totalQuantity.toLocaleString('en-US') + ' كيس', color: 'highlight' },
+                                            { label: 'المراكز', value: centerNames.length.toString() },
+                                        ],
+                                        footerTotals: [
+                                            { label: 'المجموع', value: '' },
+                                            { label: '', value: '' },
+                                            { label: '', value: totalQuantity.toLocaleString('en-US') + ' كيس' },
+                                            { label: '', value: '' },
+                                            { label: '', value: '' },
+                                            { label: '', value: '' },
+                                            { label: '', value: '' },
+                                        ],
+                                    })}
+                                    initial={{ opacity: 0, x: -20 }}
+                                    animate={{ opacity: 1, x: 0 }}
+                                    className="p-2 rounded-xl bg-white/70 hover:bg-white text-wheat-600 hover:text-wheat-800 transition-all shadow-sm hover:shadow-md"
+                                    title="طباعة"
+                                >
+                                    <Printer className="w-5 h-5" />
+                                </motion.button>
                                 <motion.button
                                     onClick={() => setShowSettings(!showSettings)}
                                     initial={{ opacity: 0, x: -20 }}

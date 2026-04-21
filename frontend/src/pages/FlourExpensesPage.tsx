@@ -1,16 +1,22 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, Plus, Trash2, Receipt, DollarSign } from 'lucide-react';
+import { ArrowRight, Plus, Trash2, Receipt, DollarSign, Printer, Edit2, Check, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useFeasibility } from '../context/FeasibilityContext';
+import { openPrintWindow } from '../utils/printUtils';
 
 export default function FlourExpensesPage() {
     const navigate = useNavigate();
-    const { expenses, addExpense, removeExpense, totalExpenses, loading } = useFeasibility();
+    const { expenses, addExpense, removeExpense, updateExpense, totalExpenses, loading } = useFeasibility();
 
     const [newDescription, setNewDescription] = useState('');
     const [newAmount, setNewAmount] = useState('');
     const [saving, setSaving] = useState(false);
+
+    // Edit State
+    const [editingId, setEditingId] = useState<number | null>(null);
+    const [editDescription, setEditDescription] = useState('');
+    const [editAmount, setEditAmount] = useState('');
 
     const handleAdd = async () => {
         const amount = parseFloat(newAmount);
@@ -40,6 +46,30 @@ export default function FlourExpensesPage() {
         if (e.key === 'Enter') handleAdd();
     };
 
+    const handleStartEdit = (expense: any) => {
+        setEditingId(expense.id);
+        setEditDescription(expense.description);
+        setEditAmount(expense.amount.toString());
+    };
+
+    const handleCancelEdit = () => {
+        setEditingId(null);
+        setEditDescription('');
+        setEditAmount('');
+    };
+
+    const handleSaveEdit = async (id: number) => {
+        const amount = parseFloat(editAmount);
+        if (!editDescription.trim() || isNaN(amount) || amount <= 0) return;
+
+        try {
+            await updateExpense(id, editDescription, amount);
+            setEditingId(null);
+        } catch (error) {
+            console.error('Failed to update expense:', error);
+        }
+    };
+
     if (loading) {
         return (
             <div className="min-h-screen bg-gradient-to-br from-wheat-50 via-white to-gold-50 flex items-center justify-center">
@@ -63,7 +93,36 @@ export default function FlourExpensesPage() {
                         <h1 className="text-xl sm:text-2xl font-bold text-wheat-900">
                             المصاريف - طحين الصفر
                         </h1>
-                        <div className="w-16" />
+                        <button
+                            onClick={() => openPrintWindow({
+                                title: 'كشف المصاريف',
+                                subtitle: 'طحين الصفر - جميع المصاريف',
+                                accentColor: 'orange',
+                                columns: [
+                                    { header: '#', key: 'index', align: 'center' },
+                                    { header: 'الوصف', key: 'description' },
+                                    { header: 'المبلغ (IQD)', key: 'amount', align: 'center' },
+                                ],
+                                data: expenses.map((e, i) => ({
+                                    index: i + 1,
+                                    description: e.description,
+                                    amount: e.amount.toLocaleString('en-US'),
+                                })),
+                                summaryCards: [
+                                    { label: 'عدد المصاريف', value: expenses.length.toString() },
+                                    { label: 'إجمالي المصاريف', value: totalExpenses.toLocaleString('en-US') + ' IQD', color: 'highlight' },
+                                ],
+                                footerTotals: [
+                                    { label: 'المجموع', value: '' },
+                                    { label: '', value: '' },
+                                    { label: '', value: totalExpenses.toLocaleString('en-US') + ' IQD' },
+                                ],
+                            })}
+                            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-orange-600 to-orange-700 text-white rounded-xl hover:from-orange-700 hover:to-orange-800 transition-all shadow-md text-sm"
+                        >
+                            <Printer className="w-4 h-4" />
+                            <span>طباعة</span>
+                        </button>
                     </div>
                 </div>
             </header>
@@ -160,15 +219,69 @@ export default function FlourExpensesPage() {
                                             className="border-b border-wheat-100 hover:bg-orange-50/50 transition-colors"
                                         >
                                             <td className="px-4 py-3 text-wheat-700">{index + 1}</td>
-                                            <td className="px-4 py-3 text-wheat-900 font-medium">{expense.description}</td>
-                                            <td className="px-4 py-3 text-wheat-900">{expense.amount.toLocaleString('en-US')} IQD</td>
+                                            <td className="px-4 py-3 text-wheat-900 font-medium">
+                                                {editingId === expense.id ? (
+                                                    <input
+                                                        type="text"
+                                                        value={editDescription}
+                                                        onChange={(e) => setEditDescription(e.target.value)}
+                                                        className="w-full p-1 border border-wheat-300 rounded focus:border-wheat-500 focus:ring-1 focus:ring-wheat-500"
+                                                        autoFocus
+                                                    />
+                                                ) : (
+                                                    expense.description
+                                                )}
+                                            </td>
+                                            <td className="px-4 py-3 text-wheat-900">
+                                                {editingId === expense.id ? (
+                                                    <input
+                                                        type="number"
+                                                        value={editAmount}
+                                                        onChange={(e) => setEditAmount(e.target.value)}
+                                                        className="w-full p-1 border border-wheat-300 rounded focus:border-wheat-500 focus:ring-1 focus:ring-wheat-500"
+                                                    />
+                                                ) : (
+                                                    expense.amount.toLocaleString('en-US') + ' IQD'
+                                                )}
+                                            </td>
                                             <td className="px-4 py-3 text-center">
-                                                <button
-                                                    onClick={() => handleRemove(expense.id)}
-                                                    className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                                                >
-                                                    <Trash2 className="w-4 h-4" />
-                                                </button>
+                                                <div className="flex items-center justify-center gap-2">
+                                                    {editingId === expense.id ? (
+                                                        <>
+                                                            <button
+                                                                onClick={() => handleSaveEdit(expense.id)}
+                                                                className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors"
+                                                                title="حفظ"
+                                                            >
+                                                                <Check className="w-4 h-4" />
+                                                            </button>
+                                                            <button
+                                                                onClick={handleCancelEdit}
+                                                                className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                                                                title="إلغاء"
+                                                            >
+                                                                <X className="w-4 h-4" />
+                                                            </button>
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <button
+                                                                onClick={() => handleStartEdit(expense)}
+                                                                className="p-2 text-blue-500 hover:bg-blue-50 rounded-lg transition-colors"
+                                                                title="تعديل"
+                                                            >
+                                                                <Edit2 className="w-4 h-4" />
+                                                            </button>
+                                                            <button
+                                                                onClick={() => handleRemove(expense.id)}
+                                                                className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                                                                title="حذف"
+                                                            >
+                                                                <Trash2 className="w-4 h-4" />
+                                                            </button>
+                                                        </>
+                                                    )}
+                                                </div>
                                             </td>
                                         </motion.tr>
                                     ))

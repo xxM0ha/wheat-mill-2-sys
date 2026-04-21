@@ -45,6 +45,7 @@ interface WheatBreakContextType {
     shipments: WBShipment[];
     addShipment: (quantity: number, price: number) => Promise<void>;
     removeShipment: (id: number) => Promise<void>;
+    updateShipment: (id: number, quantity: number, price: number) => Promise<void>;
     totalQuantity: number;
     averagePrice: number;
 
@@ -64,6 +65,7 @@ interface WheatBreakContextType {
     addWage: (employeeName: string, position: string, amount: number, date: string) => Promise<void>;
     removeWage: (id: number) => Promise<void>;
     updateWageAdvance: (id: number, advance: number) => Promise<void>;
+    updateWage: (id: number, data: Partial<WageItem>) => Promise<void>;
     totalWages: number;
     totalAdvances: number;
 
@@ -71,6 +73,7 @@ interface WheatBreakContextType {
     expenses: ExpenseItem[];
     addExpense: (description: string, amount: number) => Promise<void>;
     removeExpense: (id: number) => Promise<void>;
+    updateExpense: (id: number, description: string, amount: number) => Promise<void>;
     totalExpenses: number;
 
     // Loading state
@@ -163,6 +166,16 @@ export function WheatBreakProvider({ children }: { children: ReactNode }) {
         setShipments(prev => prev.filter(s => s.id !== id));
     }, []);
 
+    // Update shipment via API
+    const updateShipment = useCallback(async (id: number, quantity: number, price: number) => {
+        const updated = await api.updateWBShipment(id, { quantity, price });
+        setShipments(prev => prev.map(s => s.id === id ? {
+            id: updated.id,
+            quantity: updated.quantity,
+            price: updated.price,
+        } : s));
+    }, []);
+
     // Save result data to API
     const saveResultData = useCallback(async () => {
         await api.updateWBResultData({
@@ -207,6 +220,26 @@ export function WheatBreakProvider({ children }: { children: ReactNode }) {
         } : w));
     }, []);
 
+    // Update generic wage data via API
+    const updateWage = useCallback(async (id: number, data: Partial<WageItem>) => {
+        const apiData: any = {};
+        if (data.employeeName) apiData.employee_name = data.employeeName;
+        if (data.position) apiData.position = data.position;
+        if (data.amount !== undefined) apiData.amount = data.amount;
+        if (data.advance !== undefined) apiData.advance = data.advance;
+        if (data.date) apiData.date = data.date;
+
+        const updated = await api.updateWBWage(id, apiData);
+        setWages(prev => prev.map(w => w.id === id ? {
+            ...w,
+            employeeName: updated.employee_name,
+            position: updated.position,
+            amount: updated.amount,
+            advance: updated.advance,
+            date: updated.date,
+        } : w));
+    }, []);
+
     // Add expense via API
     const addExpense = useCallback(async (description: string, amount: number) => {
         const created = await api.createWBExpense({ description, amount });
@@ -221,6 +254,16 @@ export function WheatBreakProvider({ children }: { children: ReactNode }) {
     const removeExpense = useCallback(async (id: number) => {
         await api.deleteWBExpense(id);
         setExpenses(prev => prev.filter(e => e.id !== id));
+    }, []);
+
+    // Update expense via API
+    const updateExpense = useCallback(async (id: number, description: string, amount: number) => {
+        const updated = await api.updateWBExpense(id, { description, amount });
+        setExpenses(prev => prev.map(e => e.id === id ? {
+            id: updated.id,
+            description: updated.description,
+            amount: updated.amount,
+        } : e));
     }, []);
 
     // Calculate total quantity and average price
@@ -259,6 +302,7 @@ export function WheatBreakProvider({ children }: { children: ReactNode }) {
                 shipments,
                 addShipment,
                 removeShipment,
+                updateShipment,
                 totalQuantity,
                 averagePrice,
                 resultData,
@@ -272,11 +316,13 @@ export function WheatBreakProvider({ children }: { children: ReactNode }) {
                 addWage,
                 removeWage,
                 updateWageAdvance,
+                updateWage,
                 totalWages,
                 totalAdvances,
                 expenses,
                 addExpense,
                 removeExpense,
+                updateExpense,
                 totalExpenses,
                 loading,
             }}

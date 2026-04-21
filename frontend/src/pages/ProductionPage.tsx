@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import {
     ArrowRight, Factory, RefreshCw, TrendingUp, TrendingDown,
     Calendar, Clock, BarChart3, Activity,
-    Zap, Target, Award, Timer, Wifi, WifiOff, Search, Table, Download,
+    Zap, Target, Award, Timer, Wifi, WifiOff, Search, Table, Download, Printer,
 } from 'lucide-react';
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -12,6 +12,7 @@ import {
 } from 'recharts';
 import WheatBackground from '../components/WheatBackground';
 import { fetchProductionData, ProductionData, fetchDailyRange, DailyRecord } from '../api/production';
+import { openPrintWindow } from '../utils/printUtils';
 
 const REFRESH_INTERVAL = 30000; // 30 seconds
 
@@ -226,6 +227,66 @@ const ProductionPage = () => {
                                     )}
                                 </motion.button>
 
+
+                                <motion.button
+                                    onClick={() => {
+                                        if (gridData.length > 0) {
+                                            openPrintWindow({
+                                                title: 'سجل الإنتاج اليومي',
+                                                subtitle: `من ${gridFromDate} إلى ${gridToDate}`,
+                                                accentColor: 'wheat',
+                                                columns: [
+                                                    { header: '#', key: 'index', align: 'center' },
+                                                    { header: 'التاريخ', key: 'date', align: 'center' },
+                                                    { header: 'الكمية (كيس)', key: 'quantity', align: 'center' },
+                                                ],
+                                                data: gridData.map((row, i) => ({
+                                                    index: i + 1,
+                                                    date: row.date,
+                                                    quantity: row.quantity.toLocaleString('en-US'),
+                                                })),
+                                                summaryCards: [
+                                                    { label: 'عدد الأيام', value: gridData.length.toString() },
+                                                    { label: 'الإجمالي', value: gridTotal.toLocaleString('en-US') + ' كيس', color: 'highlight' },
+                                                    { label: 'المعدل اليومي', value: gridData.length > 0 ? Math.round(gridTotal / gridData.length).toLocaleString('en-US') + ' كيس' : '0' },
+                                                ],
+                                                footerTotals: [
+                                                    { label: 'المجموع', value: '' },
+                                                    { label: '', value: gridData.length + ' يوم' },
+                                                    { label: '', value: gridTotal.toLocaleString('en-US') + ' كيس' },
+                                                ],
+                                            });
+                                        } else if (data) {
+                                            const todayData = data.hourly_labels.map((label, i) => ({
+                                                index: i + 1,
+                                                time: label,
+                                                quantity: data.hourly_data[i].toLocaleString('en-US'),
+                                            })).filter(d => parseInt(d.quantity.replace(/,/g, '')) > 0);
+                                            openPrintWindow({
+                                                title: 'إنتاج اليوم',
+                                                subtitle: `تاريخ: ${getTodayDate()}`,
+                                                accentColor: 'wheat',
+                                                columns: [
+                                                    { header: '#', key: 'index', align: 'center' },
+                                                    { header: 'الساعة', key: 'time', align: 'center' },
+                                                    { header: 'الكمية (كيس)', key: 'quantity', align: 'center' },
+                                                ],
+                                                data: todayData,
+                                                summaryCards: [
+                                                    { label: 'إنتاج اليوم', value: (data.daily_total || 0).toLocaleString('en-US') + ' كيس', color: 'highlight' },
+                                                    { label: 'إنتاج هذا الشهر', value: (data.monthly_total || 0).toLocaleString('en-US') + ' كيس' },
+                                                    { label: 'إنتاج هذه السنة', value: (data.yearly_current || 0).toLocaleString('en-US') + ' كيس' },
+                                                ],
+                                            });
+                                        }
+                                    }}
+                                    initial={{ opacity: 0, x: -20 }}
+                                    animate={{ opacity: 1, x: 0 }}
+                                    className="p-2 rounded-xl bg-white/70 hover:bg-white text-wheat-600 hover:text-wheat-800 transition-all shadow-sm"
+                                    title="طباعة"
+                                >
+                                    <Printer className="w-5 h-5" />
+                                </motion.button>
 
                                 <motion.button
                                     onClick={() => loadData(true)}

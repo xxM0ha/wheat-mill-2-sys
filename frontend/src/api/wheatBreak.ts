@@ -1,4 +1,4 @@
-const API_BASE = 'http://localhost:8000/api';
+const API_BASE = 'http://localhost:8888/api';
 
 // ==================== Wheat Break Shipments ====================
 
@@ -30,6 +30,16 @@ export async function deleteWBShipment(id: number): Promise<void> {
         method: 'DELETE',
     });
     if (!res.ok) throw new Error('Failed to delete wheat break shipment');
+}
+
+export async function updateWBShipment(id: number, data: Partial<{ quantity: number; price: number }>): Promise<WBShipmentAPI> {
+    const res = await fetch(`${API_BASE}/wb/shipments/${id}/`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+    });
+    if (!res.ok) throw new Error('Failed to update wheat break shipment');
+    return res.json();
 }
 
 // ==================== Wheat Break Result Data ====================
@@ -124,7 +134,7 @@ export async function deleteWBWage(id: number): Promise<void> {
     if (!res.ok) throw new Error('Failed to delete WB wage');
 }
 
-export async function updateWBWage(id: number, data: Partial<{ advance: number }>): Promise<WBWageAPI> {
+export async function updateWBWage(id: number, data: Partial<{ employee_name: string; position: string; amount: number; advance: number; date: string }>): Promise<WBWageAPI> {
     const res = await fetch(`${API_BASE}/wb/wages/${id}/update/`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -164,4 +174,14 @@ export async function deleteWBExpense(id: number): Promise<void> {
         method: 'DELETE',
     });
     if (!res.ok) throw new Error('Failed to delete WB expense');
+}
+
+export async function updateWBExpense(id: number, data: Partial<{ description: string; amount: number }>): Promise<WBExpenseAPI> {
+    const res = await fetch(`${API_BASE}/wb/expenses/${id}/`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+    });
+    if (!res.ok) throw new Error('Failed to update WB expense');
+    return res.json();
 }

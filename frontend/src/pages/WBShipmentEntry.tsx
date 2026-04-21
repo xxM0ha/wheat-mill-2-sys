@@ -1,16 +1,22 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, Plus, Trash2, Wheat, DollarSign } from 'lucide-react';
+import { ArrowRight, Plus, Trash2, Wheat, DollarSign, Printer, Edit2, Check, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useWheatBreak } from '../context/WheatBreakContext';
+import { openPrintWindow } from '../utils/printUtils';
 
 export default function WBShipmentEntry() {
     const navigate = useNavigate();
-    const { shipments, addShipment, removeShipment, totalQuantity, averagePrice, loading } = useWheatBreak();
+    const { shipments, addShipment, removeShipment, updateShipment, totalQuantity, averagePrice, loading } = useWheatBreak();
 
     const [newQuantity, setNewQuantity] = useState<string>('');
     const [newPrice, setNewPrice] = useState<string>('');
     const [saving, setSaving] = useState(false);
+
+    // Edit State
+    const [editingId, setEditingId] = useState<number | null>(null);
+    const [editQuantity, setEditQuantity] = useState<string>('');
+    const [editPrice, setEditPrice] = useState<string>('');
 
     const handleAddShipment = async () => {
         const quantity = parseFloat(newQuantity);
@@ -46,6 +52,34 @@ export default function WBShipmentEntry() {
         }
     };
 
+    const handleStartEdit = (shipment: any) => {
+        setEditingId(shipment.id);
+        setEditQuantity(shipment.quantity.toString());
+        setEditPrice(shipment.price.toString());
+    };
+
+    const handleCancelEdit = () => {
+        setEditingId(null);
+        setEditQuantity('');
+        setEditPrice('');
+    };
+
+    const handleSaveEdit = async (id: number) => {
+        const quantity = parseFloat(editQuantity);
+        const price = parseFloat(editPrice);
+
+        if (isNaN(quantity) || isNaN(price) || quantity <= 0 || price < 0) {
+            return;
+        }
+
+        try {
+            await updateShipment(id, quantity, price);
+            setEditingId(null);
+        } catch (error) {
+            console.error('Failed to update shipment:', error);
+        }
+    };
+
     if (loading) {
         return (
             <div className="min-h-screen bg-gradient-to-br from-wheat-50 via-white to-gold-50 flex items-center justify-center">
@@ -70,7 +104,37 @@ export default function WBShipmentEntry() {
                         <h1 className="text-xl sm:text-2xl font-bold text-wheat-900">
                             إدخال شحنات كسر الحنطة
                         </h1>
-                        <div className="w-16" />
+                        <button
+                            onClick={() => openPrintWindow({
+                                title: 'شحنات كسر الحنطة',
+                                subtitle: 'كشف بجميع شحنات كسر الحنطة',
+                                accentColor: 'gold',
+                                columns: [
+                                    { header: '#', key: 'index', align: 'center' },
+                                    { header: 'الكمية (طن)', key: 'quantity', align: 'center' },
+                                    { header: 'سعر الكسر (IQD)', key: 'price', align: 'center' },
+                                ],
+                                data: shipments.map((s, i) => ({
+                                    index: i + 1,
+                                    quantity: s.quantity.toLocaleString('en-US'),
+                                    price: s.price.toLocaleString('en-US'),
+                                })),
+                                summaryCards: [
+                                    { label: 'عدد الشحنات', value: shipments.length.toString() },
+                                    { label: 'إجمالي الكمية (طن)', value: totalQuantity.toLocaleString('en-US'), color: 'highlight' },
+                                    { label: 'معدل سعر الكسر', value: averagePrice.toLocaleString('en-US', { maximumFractionDigits: 0 }) + ' IQD' },
+                                ],
+                                footerTotals: [
+                                    { label: 'المجموع', value: '' },
+                                    { label: '', value: totalQuantity.toLocaleString('en-US') + ' طن' },
+                                    { label: '', value: averagePrice.toLocaleString('en-US', { maximumFractionDigits: 0 }) + ' IQD' },
+                                ],
+                            })}
+                            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-gold-600 to-gold-700 text-white rounded-xl hover:from-gold-700 hover:to-gold-800 transition-all shadow-md text-sm"
+                        >
+                            <Printer className="w-4 h-4" />
+                            <span>طباعة</span>
+                        </button>
                     </div>
                 </div>
             </header>
@@ -181,18 +245,68 @@ export default function WBShipmentEntry() {
                                         >
                                             <td className="px-4 py-3 text-wheat-700">{index + 1}</td>
                                             <td className="px-4 py-3 text-wheat-900 font-medium">
-                                                {shipment.quantity.toLocaleString('en-US')}
+                                                {editingId === shipment.id ? (
+                                                    <input
+                                                        type="number"
+                                                        value={editQuantity}
+                                                        onChange={(e) => setEditQuantity(e.target.value)}
+                                                        className="w-full p-1 border border-wheat-300 rounded focus:border-wheat-500 focus:ring-1 focus:ring-wheat-500"
+                                                        autoFocus
+                                                    />
+                                                ) : (
+                                                    shipment.quantity.toLocaleString('en-US')
+                                                )}
                                             </td>
                                             <td className="px-4 py-3 text-wheat-900">
-                                                {shipment.price.toLocaleString('en-US')} IQD
+                                                {editingId === shipment.id ? (
+                                                    <input
+                                                        type="number"
+                                                        value={editPrice}
+                                                        onChange={(e) => setEditPrice(e.target.value)}
+                                                        className="w-full p-1 border border-wheat-300 rounded focus:border-wheat-500 focus:ring-1 focus:ring-wheat-500"
+                                                    />
+                                                ) : (
+                                                    shipment.price.toLocaleString('en-US') + ' IQD'
+                                                )}
                                             </td>
                                             <td className="px-4 py-3 text-center">
-                                                <button
-                                                    onClick={() => handleRemoveShipment(shipment.id)}
-                                                    className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                                                >
-                                                    <Trash2 className="w-4 h-4" />
-                                                </button>
+                                                <div className="flex items-center justify-center gap-2">
+                                                    {editingId === shipment.id ? (
+                                                        <>
+                                                            <button
+                                                                onClick={() => handleSaveEdit(shipment.id)}
+                                                                className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors"
+                                                                title="حفظ"
+                                                            >
+                                                                <Check className="w-4 h-4" />
+                                                            </button>
+                                                            <button
+                                                                onClick={handleCancelEdit}
+                                                                className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                                                                title="إلغاء check"
+                                                            >
+                                                                <X className="w-4 h-4" />
+                                                            </button>
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <button
+                                                                onClick={() => handleStartEdit(shipment)}
+                                                                className="p-2 text-blue-500 hover:bg-blue-50 rounded-lg transition-colors"
+                                                                title="تعديل"
+                                                            >
+                                                                <Edit2 className="w-4 h-4" />
+                                                            </button>
+                                                            <button
+                                                                onClick={() => handleRemoveShipment(shipment.id)}
+                                                                className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                                                                title="حذف"
+                                                            >
+                                                                <Trash2 className="w-4 h-4" />
+                                                            </button>
+                                                        </>
+                                                    )}
+                                                </div>
                                             </td>
                                         </motion.tr>
                                     ))

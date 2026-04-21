@@ -1,8 +1,9 @@
 import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, Droplets, FlaskConical, Sprout, Save, Package } from 'lucide-react';
+import { ArrowRight, Droplets, FlaskConical, Sprout, Save, Package, Printer } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useFeasibility } from '../context/FeasibilityContext';
+import { openPrintWindow } from '../utils/printUtils';
 
 export default function ResultsData() {
   const navigate = useNavigate();
@@ -60,7 +61,42 @@ export default function ResultsData() {
             <h1 className="text-xl sm:text-2xl font-bold text-wheat-900">
               بيانات النتائج
             </h1>
-            <div className="w-16" />
+            <button
+              onClick={() => {
+                const bagsPerTonVal = priceData.bagsPerTon || 20;
+                const printData = hydroponicResults ? [
+                  { component: 'الطحين', bags: (hydroponicResults.flourQuantity * bagsPerTonVal).toFixed(0), percentage: hydroponicResults.flourPercentage.toFixed(2) + '%' },
+                  { component: 'النخالة', bags: (hydroponicResults.branQuantity * bagsPerTonVal).toFixed(0), percentage: hydroponicResults.branPercentage.toFixed(2) + '%' },
+                  { component: 'الشوائب', bags: (hydroponicResults.impuritiesQuantity * bagsPerTonVal).toFixed(0), percentage: hydroponicResults.impuritiesPercentage.toFixed(2) + '%' },
+                ] : [];
+                openPrintWindow({
+                  title: 'بيانات النتائج',
+                  subtitle: 'نتائج النمو المائي والنسب',
+                  accentColor: 'green',
+                  columns: [
+                    { header: 'المكون', key: 'component' },
+                    { header: 'عدد الأكياس', key: 'bags', align: 'center' },
+                    { header: 'النسبة (%)', key: 'percentage', align: 'center' },
+                  ],
+                  data: printData,
+                  summaryCards: [
+                    { label: 'نسبة الرطوبة', value: resultData.moisture.toFixed(2) + '%' },
+                    { label: 'نسبة الطحين', value: resultData.flourPercentage.toFixed(2) + '%' },
+                    { label: 'نسبة النخالة', value: resultData.branPercentage.toFixed(2) + '%' },
+                    { label: 'نسبة الشوائب', value: impuritiesPercentage.toFixed(2) + '%' },
+                  ],
+                  footerTotals: hydroponicResults ? [
+                    { label: 'المجموع', value: '' },
+                    { label: '', value: (hydroponicResults.adjustedTotal * bagsPerTonVal).toFixed(0) + ' كيس' },
+                    { label: '', value: '100%' },
+                  ] : undefined,
+                });
+              }}
+              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-green-600 to-green-700 text-white rounded-xl hover:from-green-700 hover:to-green-800 transition-all shadow-md text-sm"
+            >
+              <Printer className="w-4 h-4" />
+              <span>طباعة</span>
+            </button>
           </div>
         </div>
       </header>

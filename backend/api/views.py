@@ -37,16 +37,24 @@ def shipment_list(request):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
-@api_view(['DELETE'])
-def shipment_delete(request, pk):
-    """Delete a shipment."""
+@api_view(['DELETE', 'PATCH'])
+def shipment_detail(request, pk):
+    """Delete or update a shipment."""
     try:
         shipment = WheatShipment.objects.get(pk=pk)
     except WheatShipment.DoesNotExist:
         return Response(status=status.HTTP_404_NOT_FOUND)
 
-    shipment.delete()
-    return Response(status=status.HTTP_204_NO_CONTENT)
+    if request.method == 'DELETE':
+        shipment.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    elif request.method == 'PATCH':
+        serializer = WheatShipmentSerializer(shipment, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
 # ==================== Result Data ====================
@@ -105,16 +113,24 @@ def wb_shipment_list(request):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
-@api_view(['DELETE'])
-def wb_shipment_delete(request, pk):
-    """Delete a wheat break shipment."""
+@api_view(['DELETE', 'PATCH'])
+def wb_shipment_detail(request, pk):
+    """Delete or update a wheat break shipment."""
     try:
         shipment = WheatBreakShipment.objects.get(pk=pk)
     except WheatBreakShipment.DoesNotExist:
         return Response(status=status.HTTP_404_NOT_FOUND)
 
-    shipment.delete()
-    return Response(status=status.HTTP_204_NO_CONTENT)
+    if request.method == 'DELETE':
+        shipment.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    elif request.method == 'PATCH':
+        serializer = WheatBreakShipmentSerializer(shipment, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
 @api_view(['GET', 'PUT'])
@@ -214,16 +230,24 @@ def flour_expense_list(request):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
-@api_view(['DELETE'])
-def flour_expense_delete(request, pk):
-    """Delete a flour expense."""
+@api_view(['DELETE', 'PATCH'])
+def flour_expense_detail(request, pk):
+    """Delete or update a flour expense."""
     try:
         expense = FlourExpense.objects.get(pk=pk)
     except FlourExpense.DoesNotExist:
         return Response(status=status.HTTP_404_NOT_FOUND)
 
-    expense.delete()
-    return Response(status=status.HTTP_204_NO_CONTENT)
+    if request.method == 'DELETE':
+        expense.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    elif request.method == 'PATCH':
+        serializer = FlourExpenseSerializer(expense, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
 # ==================== أجور كسر الحنطة (WB Wages) ====================
@@ -286,16 +310,24 @@ def wb_expense_list(request):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
-@api_view(['DELETE'])
-def wb_expense_delete(request, pk):
-    """Delete a wheat break expense."""
+@api_view(['DELETE', 'PATCH'])
+def wb_expense_detail(request, pk):
+    """Delete or update a wheat break expense."""
     try:
         expense = WBExpense.objects.get(pk=pk)
     except WBExpense.DoesNotExist:
         return Response(status=status.HTTP_404_NOT_FOUND)
 
-    expense.delete()
-    return Response(status=status.HTTP_204_NO_CONTENT)
+    if request.method == 'DELETE':
+        expense.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    elif request.method == 'PATCH':
+        serializer = WBExpenseSerializer(expense, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
 # ==================== الوكلاء (Agents) ====================

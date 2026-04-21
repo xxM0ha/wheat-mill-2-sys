@@ -1,18 +1,26 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, Plus, Trash2, Users, DollarSign, Banknote, X } from 'lucide-react';
+import { ArrowRight, Plus, Trash2, Users, DollarSign, Banknote, X, Printer, Edit2, Check } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useWheatBreak } from '../context/WheatBreakContext';
+import { openPrintWindow } from '../utils/printUtils';
 
 export default function WBWagesPage() {
     const navigate = useNavigate();
-    const { wages, addWage, removeWage, updateWageAdvance, totalWages, totalAdvances, loading } = useWheatBreak();
+    const { wages, addWage, removeWage, updateWage, updateWageAdvance, totalWages, totalAdvances, loading } = useWheatBreak();
 
     const [newName, setNewName] = useState('');
     const [newPosition, setNewPosition] = useState('');
     const [newAmount, setNewAmount] = useState('');
     const [newDate, setNewDate] = useState(new Date().toISOString().split('T')[0]);
     const [saving, setSaving] = useState(false);
+
+    // Edit State
+    const [editingId, setEditingId] = useState<number | null>(null);
+    const [editName, setEditName] = useState('');
+    const [editPosition, setEditPosition] = useState('');
+    const [editAmount, setEditAmount] = useState('');
+    const [editDate, setEditDate] = useState('');
 
     // Advance popup state
     const [showAdvancePopup, setShowAdvancePopup] = useState(false);
@@ -48,6 +56,39 @@ export default function WBWagesPage() {
 
     const handleKeyPress = (e: React.KeyboardEvent) => {
         if (e.key === 'Enter') handleAdd();
+    };
+
+    const handleStartEdit = (wage: any) => {
+        setEditingId(wage.id);
+        setEditName(wage.employeeName);
+        setEditPosition(wage.position);
+        setEditAmount(wage.amount.toString());
+        setEditDate(wage.date);
+    };
+
+    const handleCancelEdit = () => {
+        setEditingId(null);
+        setEditName('');
+        setEditPosition('');
+        setEditAmount('');
+        setEditDate('');
+    };
+
+    const handleSaveEdit = async (id: number) => {
+        const amount = parseFloat(editAmount);
+        if (!editName.trim() || !editPosition.trim() || isNaN(amount) || amount <= 0 || !editDate) return;
+
+        try {
+            await updateWage(id, {
+                employeeName: editName.trim(),
+                position: editPosition.trim(),
+                amount: amount,
+                date: editDate
+            });
+            setEditingId(null);
+        } catch (error) {
+            console.error('Failed to update wage:', error);
+        }
     };
 
     const handleAddAdvance = async () => {
@@ -101,7 +142,50 @@ export default function WBWagesPage() {
                         <h1 className="text-xl sm:text-2xl font-bold text-wheat-900">
                             الرواتب - كسر الحنطة
                         </h1>
-                        <div className="w-16" />
+                        <button
+                            onClick={() => openPrintWindow({
+                                title: 'كشف الرواتب',
+                                subtitle: 'كسر الحنطة - كشف الرواتب والسلف',
+                                accentColor: 'green',
+                                columns: [
+                                    { header: '#', key: 'index', align: 'center' },
+                                    { header: 'اسم الموظف', key: 'name' },
+                                    { header: 'المنصب', key: 'position' },
+                                    { header: 'المبلغ (IQD)', key: 'amount', align: 'center' },
+                                    { header: 'السلف (IQD)', key: 'advance', align: 'center' },
+                                    { header: 'الصافي (IQD)', key: 'net', align: 'center' },
+                                    { header: 'التاريخ', key: 'date', align: 'center' },
+                                ],
+                                data: wages.map((w, i) => ({
+                                    index: i + 1,
+                                    name: w.employeeName,
+                                    position: w.position,
+                                    amount: w.amount.toLocaleString('en-US'),
+                                    advance: w.advance > 0 ? w.advance.toLocaleString('en-US') : '—',
+                                    net: (w.amount - w.advance).toLocaleString('en-US'),
+                                    date: w.date,
+                                })),
+                                summaryCards: [
+                                    { label: 'عدد الموظفين', value: wages.length.toString() },
+                                    { label: 'إجمالي الرواتب', value: totalWages.toLocaleString('en-US') + ' IQD', color: 'highlight' },
+                                    { label: 'إجمالي السلف', value: totalAdvances.toLocaleString('en-US') + ' IQD' },
+                                    { label: 'الصافي', value: (totalWages - totalAdvances).toLocaleString('en-US') + ' IQD' },
+                                ],
+                                footerTotals: [
+                                    { label: 'المجموع', value: '' },
+                                    { label: '', value: '' },
+                                    { label: '', value: '' },
+                                    { label: '', value: totalWages.toLocaleString('en-US') },
+                                    { label: '', value: totalAdvances.toLocaleString('en-US') },
+                                    { label: '', value: (totalWages - totalAdvances).toLocaleString('en-US') },
+                                    { label: '', value: '' },
+                                ],
+                            })}
+                            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-green-600 to-green-700 text-white rounded-xl hover:from-green-700 hover:to-green-800 transition-all shadow-md text-sm"
+                        >
+                            <Printer className="w-4 h-4" />
+                            <span>طباعة</span>
+                        </button>
                     </div>
                 </div>
             </header>
@@ -253,9 +337,42 @@ export default function WBWagesPage() {
                                             className="border-b border-wheat-100 hover:bg-green-50/50 transition-colors"
                                         >
                                             <td className="px-4 py-3 text-wheat-700">{index + 1}</td>
-                                            <td className="px-4 py-3 text-wheat-900 font-medium">{wage.employeeName}</td>
-                                            <td className="px-4 py-3 text-wheat-800">{wage.position}</td>
-                                            <td className="px-4 py-3 text-wheat-900">{wage.amount.toLocaleString('en-US')} IQD</td>
+                                            <td className="px-4 py-3 text-wheat-900 font-medium">
+                                                {editingId === wage.id ? (
+                                                    <input
+                                                        type="text"
+                                                        value={editName}
+                                                        onChange={(e) => setEditName(e.target.value)}
+                                                        className="w-full p-1 border border-wheat-300 rounded focus:border-wheat-500 focus:ring-1 focus:ring-wheat-500"
+                                                    />
+                                                ) : (
+                                                    wage.employeeName
+                                                )}
+                                            </td>
+                                            <td className="px-4 py-3 text-wheat-800">
+                                                {editingId === wage.id ? (
+                                                    <input
+                                                        type="text"
+                                                        value={editPosition}
+                                                        onChange={(e) => setEditPosition(e.target.value)}
+                                                        className="w-full p-1 border border-wheat-300 rounded focus:border-wheat-500 focus:ring-1 focus:ring-wheat-500"
+                                                    />
+                                                ) : (
+                                                    wage.position
+                                                )}
+                                            </td>
+                                            <td className="px-4 py-3 text-wheat-900">
+                                                {editingId === wage.id ? (
+                                                    <input
+                                                        type="number"
+                                                        value={editAmount}
+                                                        onChange={(e) => setEditAmount(e.target.value)}
+                                                        className="w-full p-1 border border-wheat-300 rounded focus:border-wheat-500 focus:ring-1 focus:ring-wheat-500"
+                                                    />
+                                                ) : (
+                                                    wage.amount.toLocaleString('en-US') + ' IQD'
+                                                )}
+                                            </td>
                                             <td className="px-4 py-3">
                                                 {wage.advance > 0 ? (
                                                     <span className="text-amber-600 font-medium">{wage.advance.toLocaleString('en-US')} IQD</span>
@@ -268,14 +385,56 @@ export default function WBWagesPage() {
                                                     {(wage.amount - wage.advance).toLocaleString('en-US')} IQD
                                                 </span>
                                             </td>
-                                            <td className="px-4 py-3 text-wheat-700">{wage.date}</td>
+                                            <td className="px-4 py-3 text-wheat-700">
+                                                {editingId === wage.id ? (
+                                                    <input
+                                                        type="date"
+                                                        value={editDate}
+                                                        onChange={(e) => setEditDate(e.target.value)}
+                                                        className="w-full p-1 border border-wheat-300 rounded focus:border-wheat-500 focus:ring-1 focus:ring-wheat-500"
+                                                    />
+                                                ) : (
+                                                    wage.date
+                                                )}
+                                            </td>
                                             <td className="px-4 py-3 text-center">
-                                                <button
-                                                    onClick={() => handleRemove(wage.id)}
-                                                    className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                                                >
-                                                    <Trash2 className="w-4 h-4" />
-                                                </button>
+                                                <div className="flex items-center justify-center gap-2">
+                                                    {editingId === wage.id ? (
+                                                        <>
+                                                            <button
+                                                                onClick={() => handleSaveEdit(wage.id)}
+                                                                className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors"
+                                                                title="حفظ"
+                                                            >
+                                                                <Check className="w-4 h-4" />
+                                                            </button>
+                                                            <button
+                                                                onClick={handleCancelEdit}
+                                                                className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                                                                title="إلغاء check"
+                                                            >
+                                                                <X className="w-4 h-4" />
+                                                            </button>
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <button
+                                                                onClick={() => handleStartEdit(wage)}
+                                                                className="p-2 text-blue-500 hover:bg-blue-50 rounded-lg transition-colors"
+                                                                title="تعديل"
+                                                            >
+                                                                <Edit2 className="w-4 h-4" />
+                                                            </button>
+                                                            <button
+                                                                onClick={() => handleRemove(wage.id)}
+                                                                className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                                                                title="حذف"
+                                                            >
+                                                                <Trash2 className="w-4 h-4" />
+                                                            </button>
+                                                        </>
+                                                    )}
+                                                </div>
                                             </td>
                                         </motion.tr>
                                     ))

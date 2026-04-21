@@ -1,8 +1,9 @@
 import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, DollarSign, TrendingUp, Save, Package } from 'lucide-react';
+import { ArrowRight, DollarSign, TrendingUp, Save, Package, Printer } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useFeasibility } from '../context/FeasibilityContext';
+import { openPrintWindow } from '../utils/printUtils';
 
 export default function PricesPage() {
     const navigate = useNavigate();
@@ -90,7 +91,45 @@ export default function PricesPage() {
                         <h1 className="text-xl sm:text-2xl font-bold text-wheat-900">
                             الأسعار والتكاليف
                         </h1>
-                        <div className="w-16" />
+                        <button
+                            onClick={() => {
+                                if (!hydroponicResults) return;
+                                openPrintWindow({
+                                    title: 'الأسعار والتكاليف',
+                                    subtitle: 'جدول الأسعار والقيم الإجمالية',
+                                    accentColor: 'gold',
+                                    columns: [
+                                        { header: 'المكون', key: 'component' },
+                                        { header: 'عدد الأكياس', key: 'bags', align: 'center' },
+                                        { header: 'النسبة (%)', key: 'percentage', align: 'center' },
+                                        { header: 'السعر (IQD/كيس)', key: 'price', align: 'center' },
+                                        { header: 'القيمة الإجمالية (IQD)', key: 'total', align: 'center' },
+                                    ],
+                                    data: [
+                                        { component: 'الطحين', bags: Math.round(flourBags).toLocaleString('en-US'), percentage: hydroponicResults.flourPercentage.toFixed(2) + '%', price: priceData.flourPrice.toLocaleString('en-US'), total: flourTotal.toLocaleString('en-US') },
+                                        { component: 'النخالة', bags: Math.round(branBags).toLocaleString('en-US'), percentage: hydroponicResults.branPercentage.toFixed(2) + '%', price: priceData.branPrice.toLocaleString('en-US'), total: branTotal.toLocaleString('en-US') },
+                                        { component: 'الشوائب', bags: Math.round(impuritiesBags).toLocaleString('en-US'), percentage: hydroponicResults.impuritiesPercentage.toFixed(2) + '%', price: priceData.impuritiesPrice.toLocaleString('en-US'), total: impuritiesTotal.toLocaleString('en-US') },
+                                    ],
+                                    summaryCards: [
+                                        { label: 'الطحين', value: flourTotal.toLocaleString('en-US') + ' IQD' },
+                                        { label: 'النخالة', value: branTotal.toLocaleString('en-US') + ' IQD' },
+                                        { label: 'الشوائب', value: impuritiesTotal.toLocaleString('en-US') + ' IQD' },
+                                        { label: 'القيمة الإجمالية', value: totalValue.toLocaleString('en-US') + ' IQD', color: 'highlight' },
+                                    ],
+                                    footerTotals: [
+                                        { label: 'المجموع الكلي', value: '' },
+                                        { label: '', value: Math.round(totalBags).toLocaleString('en-US') + ' كيس' },
+                                        { label: '', value: '100%' },
+                                        { label: '', value: '—' },
+                                        { label: '', value: totalValue.toLocaleString('en-US') + ' IQD' },
+                                    ],
+                                });
+                            }}
+                            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-gold-600 to-gold-700 text-white rounded-xl hover:from-gold-700 hover:to-gold-800 transition-all shadow-md text-sm"
+                        >
+                            <Printer className="w-4 h-4" />
+                            <span>طباعة</span>
+                        </button>
                     </div>
                 </div>
             </header>
